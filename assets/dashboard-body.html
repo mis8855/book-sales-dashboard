@@ -1,0 +1,745 @@
+<style>
+  .bs { display: grid; gap: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); font-variant-numeric: tabular-nums; }
+  .bs-head { display: grid; gap: var(--cds-gap-sm); }
+  .bs-title { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); text-wrap: balance; }
+  .bs-sub { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.6; }
+  .bs-sub b { font-weight: 500; color: var(--color-fg); }
+  .bs-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--cds-gap-md); }
+  .bs-field { display: grid; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bs-field input, .bs-field select, .bs-reset {
+    font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg);
+    background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius);
+    padding: var(--cds-pad-xs) var(--cds-pad-sm); min-height: 2.25rem;
+  }
+  .bs-reset { cursor: pointer; }
+  .bs-reset:hover { border-color: var(--color-fg-muted); }
+  .bs-field input:focus-visible, .bs-field select:focus-visible, .bs-reset:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+
+  .bs-tiles { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+  .bs-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; display: grid; gap: var(--cds-gap-sm); align-content: start; }
+  .bs-label { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bs-big { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.15; }
+  .bs-big small { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); color: var(--color-fg-muted); margin-left: 0.15em; }
+  .bs-note { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.5; }
+  .bs .bs-note b, .bs .bs-sub b { font-weight: 500; }
+  .bs-up { color: var(--color-ok); }
+  .bs-down { color: var(--color-bad); }
+
+  .bs-grid { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+  .bs-h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+  .bs-chart { position: relative; width: 100%; min-height: 300px; }
+  .bs-chart.bs-short { min-height: 240px; }
+  .bs-chart svg { display: block; overflow: visible; }
+  .bs-chart text { fill: var(--color-fg-muted); font-size: 11px; font-family: var(--font-anthropic-sans); }
+  .bs-chart .bs-endlabel { fill: var(--color-fg); font-size: 12px; }
+  .bs-tip {
+    position: absolute; pointer-events: none; z-index: 2; min-width: 9rem; max-width: 18rem;
+    background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius);
+    box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption);
+  }
+  .bs-tip-head { color: var(--cds-text-secondary); margin-bottom: 2px; }
+  .bs-tip-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .bs-tip-row span:nth-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .bs-sw { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .bs-fail { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: inherit; height: 100%; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .bs-fail::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--color-bad); }
+
+  .bs-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: var(--cds-font-size-caption); }
+  .bs-legend li { display: flex; align-items: center; gap: 5px; cursor: pointer; max-width: 100%; }
+  .bs-legend li span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14rem; }
+  .bs-legend li.bs-dim { opacity: 0.4; }
+
+  .bs-tablebox { overflow-x: auto; }
+  .bs-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); }
+  .bs-table th { text-align: right; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .bs-table td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .bs-table th:nth-child(2), .bs-table td:nth-child(2) { text-align: left; white-space: normal; min-width: 12rem; }
+  .bs-table th:first-child, .bs-table td:first-child { text-align: center; width: 2.5rem; }
+  .bs-table tbody tr { cursor: pointer; }
+  .bs-table tbody tr:hover td { background: var(--cds-surface-popover); }
+  .bs-table tbody tr.bs-focus td { background: var(--cds-surface-popover); font-weight: 500; }
+  .bs-table td.bs-qty { font-weight: 500; color: var(--color-fg); }
+  .bs-table .bs-col-narrow { display: table-cell; }
+  @media (max-width: 560px) { .bs-table .bs-col-narrow { display: none; } }
+
+  [data-dash-source-state=empty] { color: transparent; }
+  [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
+</style>
+
+<div class="bs">
+  <header class="bs-head" id="overview">
+    <h1 class="bs-title">위키북스 도서 판매 현황</h1>
+    <p class="bs-sub">
+      BSI 도서판매현황에서 매일 오전 9시에 수집한 교보문고·영풍문고·알라딘·YES24 판매 수량입니다(지역서점 제외).
+      기준일 <b data-draw="refdate" data-source="status">—</b>,
+      보유 데이터 <span data-draw="val" data-fmt="text" data-source="status" data-field="first_date" data-row="0">—</span> ~
+      <span data-draw="val" data-fmt="text" data-source="status" data-field="last_date" data-row="0">—</span>,
+      마지막 수집 <span data-draw="val" data-fmt="text" data-source="status" data-field="last_run" data-row="0">—</span>,
+      대시보드 갱신 <span data-draw="val" data-fmt="text" data-source="status" data-field="exported_at" data-row="0">—</span>.
+    </p>
+    <div class="bs-controls">
+      <label class="bs-field">기준일
+        <input id="bs-ref" class="bs-ref" type="date" min="2021-07-04" max="2099-12-31" aria-label="기준일">
+      </label>
+      <label class="bs-field">서점
+        <select id="bs-store" class="bs-store" aria-label="서점">
+          <option value="all">4개 서점 합계</option>
+          <option value="kyobo">교보문고</option>
+          <option value="ypbooks">영풍문고</option>
+          <option value="aladin">알라딘</option>
+          <option value="yes24">YES24</option>
+        </select>
+      </label>
+      <button type="button" class="bs-reset">최근 날짜·전체 서점으로</button>
+    </div>
+  </header>
+
+  <section class="bs-tiles" id="kpi" aria-label="기준일 요약">
+    <div class="bs-card">
+      <p class="bs-label">기준일 판매량</p>
+      <p class="bs-big"><span data-draw="val" data-source="kpi" data-field="day_qty">—</span><small>권</small></p>
+      <p class="bs-note">전일 <b data-draw="val" data-source="kpi" data-field="prev_day_qty">—</b>권 대비 <b data-draw="val" data-fmt="pct" data-source="kpi" data-field="day_change">—</b></p>
+    </div>
+    <div class="bs-card">
+      <p class="bs-label">이번 달 누적 (기준월 1일~기준일)</p>
+      <p class="bs-big"><span data-draw="val" data-source="kpi" data-field="mtd_qty">—</span><small>권</small></p>
+      <p class="bs-note">전년 같은 기간 <b data-draw="val" data-source="kpi" data-field="mtd_ly_qty">—</b>권 대비 <b data-draw="val" data-fmt="pct" data-source="kpi" data-field="mtd_change">—</b></p>
+    </div>
+    <div class="bs-card">
+      <p class="bs-label">올해 누적 (1월 1일~기준일)</p>
+      <p class="bs-big"><span data-draw="val" data-source="kpi" data-field="ytd_qty">—</span><small>권</small></p>
+      <p class="bs-note">전년 같은 기간 <b data-draw="val" data-source="kpi" data-field="ytd_ly_qty">—</b>권 대비 <b data-draw="val" data-fmt="pct" data-source="kpi" data-field="ytd_change">—</b></p>
+    </div>
+    <div class="bs-card">
+      <p class="bs-label">판매된 도서 종수 (기준일)</p>
+      <p class="bs-big"><span data-draw="val" data-source="kpi" data-field="day_titles">—</span><small>종</small></p>
+      <p class="bs-note">전일 <b data-draw="val" data-source="kpi" data-field="prev_day_titles">—</b>종</p>
+    </div>
+  </section>
+
+  <section class="bs-card" id="yoy">
+    <h2 class="bs-h2">연·월별 판매 비교</h2>
+    <p class="bs-note">같은 달의 판매량을 연도끼리 비교합니다. 기준월은 1일부터 기준일까지의 합계이고, 2021년은 7월부터 데이터가 있습니다.</p>
+    <div class="bs-chart" data-draw="yoy" data-source="daily_totals status"></div>
+  </section>
+
+  <div class="bs-grid">
+    <section class="bs-card" id="top10">
+      <h2 class="bs-h2">이번 달 상위 10위 도서</h2>
+      <p class="bs-note">기준월 1일부터 기준일까지 판매량 순위입니다. 기준일이 최근 13개월보다 이전이면 그 달 전체 기준입니다. 행을 누르면 오른쪽 추이에서 그 도서가 강조됩니다.</p>
+      <p class="bs-note" data-draw="top10basis" data-source="status">—</p>
+      <div class="bs-tablebox">
+        <table class="bs-table" data-source="top10" data-row-key="period,store,isbn">
+          <thead>
+            <tr>
+              <th data-field="rank">순위</th>
+              <th data-field="title">도서명</th>
+              <th data-field="kyobo" class="bs-col-narrow">교보</th>
+              <th data-field="ypbooks" class="bs-col-narrow">영풍</th>
+              <th data-field="aladin" class="bs-col-narrow">알라딘</th>
+              <th data-field="yes24" class="bs-col-narrow">YES24</th>
+              <th data-field="qty">판매량</th>
+              <th data-field="prev_rank">전월 순위</th>
+              <th data-field="move">변동</th>
+            </tr>
+          </thead>
+          <tbody data-draw="top10"></tbody>
+        </table>
+      </div>
+      <p class="bs-note">판매량은 위에서 고른 서점 기준이고, 서점별 칸은 항상 각 서점 수량입니다.</p>
+    </section>
+
+    <section class="bs-card" id="trend">
+      <h2 class="bs-h2">상위 10위 도서 월별 추이</h2>
+      <p class="bs-note">이번 달 상위 10종의 최근 12개월 판매량입니다. 범례를 누르면 한 종만 강조됩니다.</p>
+      <div class="bs-chart" data-draw="trend" data-source="book_monthly top10 status"></div>
+    </section>
+  </div>
+
+  <section class="bs-card" id="daily">
+    <h2 class="bs-h2">일별 판매 추이</h2>
+    <p class="bs-note">기준일 이전 90일의 하루 판매량(막대, 주말은 흐린 색)과 7일 평균(선)입니다.</p>
+    <div class="bs-chart bs-short" data-draw="daily" data-source="daily_totals status"></div>
+  </section>
+
+  <div class="bs-grid">
+    <section class="bs-card" id="share">
+      <h2 class="bs-h2">서점별 판매 비중</h2>
+      <p class="bs-note">기준월까지 월별 4개 서점 판매량의 비중입니다. 서점 선택과 상관없이 4개 서점 전체를 보여 줍니다.</p>
+      <div class="bs-chart bs-short" data-draw="share" data-source="daily_totals status"></div>
+    </section>
+
+    <section class="bs-card" id="weekday">
+      <h2 class="bs-h2">요일별 평균 판매량</h2>
+      <p class="bs-note">기준일 이전 91일(13주)의 요일별 하루 평균입니다.</p>
+      <div class="bs-chart bs-short" data-draw="weekday" data-source="daily_totals status"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+  dash.calc('kpi', {
+    inputs: ['daily_totals'],
+    title: '기준일 요약 숫자',
+    description: '날짜·서점별 하루 판매량, 이번 달·올해 누적과 전년 같은 기간, 판매 종수.',
+    fn: (daily_totals) => {
+      const stores = ['all', 'kyobo', 'ypbooks', 'aladin', 'yes24'];
+      const n = daily_totals.length;
+      if (!n) return [];
+      const day0 = Date.parse(daily_totals[0].day + 'T00:00:00Z');
+      const idx = (d) => Math.round((Date.parse(d + 'T00:00:00Z') - day0) / 86400000);
+      const val = (r, s) => (s === 'all' ? +r.kyobo + +r.ypbooks + +r.aladin + +r.yes24 : +r[s]);
+      const ratio = (a, b) => (b ? Math.round(((a - b) / b) * 10000) / 10000 : null);
+      const out = [];
+      for (const s of stores) {
+        const pre = [0];
+        for (const r of daily_totals) pre.push(pre[pre.length - 1] + val(r, s));
+        const sum = (a, b) => {
+          const i = Math.max(0, idx(a));
+          const j = Math.min(n - 1, idx(b));
+          return j < i ? 0 : pre[j + 1] - pre[i];
+        };
+        daily_totals.forEach((r, i) => {
+          const d = r.day;
+          const ly = d.slice(5) === '02-29' ? +d.slice(0, 4) - 1 + '-02-28' : +d.slice(0, 4) - 1 + d.slice(4);
+          const day = val(r, s);
+          const prev = i > 0 ? val(daily_totals[i - 1], s) : 0;
+          const mtd = sum(d.slice(0, 8) + '01', d);
+          const mtdLy = sum(ly.slice(0, 8) + '01', ly);
+          const ytd = sum(d.slice(0, 4) + '-01-01', d);
+          const ytdLy = sum(ly.slice(0, 4) + '-01-01', ly);
+          out.push({
+            ref_date: d, store: s,
+            day_qty: day, prev_day_qty: prev, day_change: ratio(day, prev),
+            mtd_qty: mtd, mtd_ly_qty: mtdLy, mtd_change: ratio(mtd, mtdLy),
+            ytd_qty: ytd, ytd_ly_qty: ytdLy, ytd_change: ratio(ytd, ytdLy),
+            day_titles: +r['titles_' + s], prev_day_titles: i > 0 ? +daily_totals[i - 1]['titles_' + s] : 0,
+          });
+        });
+      }
+      return out;
+    },
+  });
+
+  dash.calc('top10', {
+    inputs: ['book_daily_recent', 'book_monthly', 'books', 'status'],
+    title: '상위 10위 도서',
+    description: '최근 13개월은 날짜별(그 달 1일~그날), 그 이전은 달 전체 기준으로 서점별 상위 10종과 전월 순위를 셉니다.',
+    fn: (book_daily_recent, book_monthly, books, status) => {
+      const stores = ['all', 'kyobo', 'ypbooks', 'aladin', 'yes24'];
+      const title = new Map(books.map((b) => [b.isbn, b.title]));
+      const q = (r, s) => (s === 'all' ? r.kyobo + r.ypbooks + r.aladin + r.yes24 : r[s]);
+      const num = (r) => ({ isbn: r.isbn, kyobo: +r.kyobo, ypbooks: +r.ypbooks, aladin: +r.aladin, yes24: +r.yes24 });
+      const byMonth = new Map();
+      for (const r of book_monthly) {
+        if (!byMonth.has(r.month)) byMonth.set(r.month, []);
+        byMonth.get(r.month).push(num(r));
+      }
+      const prevMonth = (m) => {
+        let y = +m.slice(0, 4);
+        let mm = +m.slice(5, 7) - 1;
+        if (!mm) { y -= 1; mm = 12; }
+        return y + '-' + String(mm).padStart(2, '0');
+      };
+      const rankCache = new Map();
+      const ranks = (m, s) => {
+        const key = m + '|' + s;
+        if (!rankCache.has(key)) {
+          const list = (byMonth.get(m) || []).map((r) => [r.isbn, q(r, s)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
+          const map = new Map();
+          let rank = 0;
+          list.forEach(([isbn, v], i) => { if (i === 0 || v < list[i - 1][1]) rank = i + 1; map.set(isbn, rank); });
+          rankCache.set(key, map);
+        }
+        return rankCache.get(key);
+      };
+      const out = [];
+      const emit = (period, month, s, entries) => {
+        const list = entries.map((e) => ({ ...e, qty: q(e, s) })).filter((e) => e.qty > 0)
+          .sort((a, b) => b.qty - a.qty || (a.isbn < b.isbn ? -1 : 1)).slice(0, 10);
+        const prev = ranks(prevMonth(month), s);
+        list.forEach((e, i) => {
+          const rank = i + 1;
+          const pr = prev.has(e.isbn) ? prev.get(e.isbn) : null;
+          out.push({
+            period, store: s, rank, isbn: e.isbn, title: title.get(e.isbn) || e.isbn,
+            kyobo: e.kyobo, ypbooks: e.ypbooks, aladin: e.aladin, yes24: e.yes24, qty: e.qty, prev_rank: pr,
+            move: pr == null ? '신규' : pr > rank ? '▲' + (pr - rank) : pr < rank ? '▼' + (rank - pr) : '–',
+          });
+        });
+      };
+      for (const [m, rows] of byMonth) for (const s of stores) emit(m, m, s, rows);
+      const st = status[0] || {};
+      if (st.recent_from && st.last_date) {
+        const byDay = new Map();
+        for (const r of book_daily_recent) {
+          if (!byDay.has(r.day)) byDay.set(r.day, []);
+          byDay.get(r.day).push(num(r));
+        }
+        let acc = new Map();
+        let month = '';
+        for (let t = Date.parse(st.recent_from + 'T00:00:00Z'); t <= Date.parse(st.last_date + 'T00:00:00Z'); t += 86400000) {
+          const day = new Date(t).toISOString().slice(0, 10);
+          if (day.slice(0, 7) !== month) { month = day.slice(0, 7); acc = new Map(); }
+          for (const r of byDay.get(day) || []) {
+            const a = acc.get(r.isbn) || { isbn: r.isbn, kyobo: 0, ypbooks: 0, aladin: 0, yes24: 0 };
+            a.kyobo += r.kyobo; a.ypbooks += r.ypbooks; a.aladin += r.aladin; a.yes24 += r.yes24;
+            acc.set(r.isbn, a);
+          }
+          const entries = [...acc.values()];
+          for (const s of stores) emit(day, month, s, entries);
+        }
+      }
+      return out;
+    },
+  });
+</script>
+
+<script>
+  window.bs = {
+    fmt: d3.format(','),
+    pct: (v) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + d3.format('.1%')(Math.abs(v))),
+    focus: null,
+    status() {
+      const s = dash.data('status');
+      return s.status === 'ok' && s.data[0] ? s.data[0] : null;
+    },
+    // 기준일: 고른 날짜를 보유 데이터 기간 안으로 맞춘다. 비어 있으면 가장 최근 판매일.
+    ref() {
+      const st = bs.status();
+      if (!st) return null;
+      let r = dash.params().ref || st.last_date;
+      if (r > st.last_date) r = st.last_date;
+      if (r < st.first_date) r = st.first_date;
+      return r;
+    },
+    store() { return dash.params().store || 'all'; },
+    // 상위 10위 기준: 최근 13개월이면 그날까지, 그 이전이면 그 달 전체
+    period() {
+      const st = bs.status();
+      const r = bs.ref();
+      if (!st || !r) return null;
+      return r >= st.recent_from ? r : r.slice(0, 7);
+    },
+    index(id, keyFn) {
+      const d = dash.data(id).data;
+      bs._idx = bs._idx || {};
+      const c = bs._idx[id];
+      if (c && c.data === d) return c.map;
+      const map = new Map();
+      for (const r of d) {
+        const k = keyFn(r);
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(r);
+      }
+      bs._idx[id] = { data: d, map };
+      return map;
+    },
+    qty(r, s) { return s === 'all' ? +r.kyobo + +r.ypbooks + +r.aladin + +r.yes24 : +r[s]; },
+    // 기준일까지의 일별 행
+    dailyUpTo(ref) {
+      return dash.data('daily_totals').data.filter((r) => r.day <= ref);
+    },
+    wait(el, ids, chart) {
+      const st = ids.map((id) => dash.data(id).status);
+      if (st.every((s) => s === 'ok')) { el.classList.remove('dash-skeleton'); return false; }
+      const failed = st.some((s) => s === 'error');
+      el.classList.toggle('dash-skeleton', !failed);
+      if (chart) {
+        el.replaceChildren();
+        if (failed) { const d = document.createElement('div'); d.className = 'bs-fail'; d.textContent = '불러오지 못했습니다'; el.append(d); }
+      } else {
+        el.textContent = '—';
+      }
+      return true;
+    },
+    textWidth(svg, str) {
+      const t = svg.append('text').attr('x', -9999).text(str);
+      const w = t.node().getComputedTextLength();
+      t.remove();
+      return w;
+    },
+    tip(el) {
+      let t = el.querySelector(':scope > .bs-tip');
+      if (!t) { t = document.createElement('div'); t.className = 'bs-tip'; t.hidden = true; el.append(t); }
+      return t;
+    },
+    showTip(el, tip, x, y, head, rows) {
+      tip.replaceChildren();
+      const h = document.createElement('div'); h.className = 'bs-tip-head'; h.textContent = head; tip.append(h);
+      for (const r of rows) {
+        const row = document.createElement('div'); row.className = 'bs-tip-row';
+        const sw = document.createElement('span'); sw.className = 'bs-sw'; sw.style.background = r.color || 'transparent';
+        const name = document.createElement('span'); name.textContent = r.name;
+        const val = document.createElement('span'); val.textContent = r.value;
+        row.append(sw, name, val); tip.append(row);
+      }
+      tip.hidden = false;
+      const W = el.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
+      let left = x + 14; if (left + tw > W) left = Math.max(0, x - tw - 14);
+      let top = y - th / 2; top = Math.max(0, Math.min(top, el.clientHeight - th));
+      tip.style.left = left + 'px'; tip.style.top = top + 'px';
+    },
+    yAxis(g, y, x0, x1, ticks) {
+      g.selectAll('line').data(ticks).join('line')
+        .attr('x1', x0).attr('x2', x1).attr('y1', (d) => y(d)).attr('y2', (d) => y(d))
+        .attr('stroke', 'var(--cds-chart-grid)').attr('stroke-width', 1);
+      g.selectAll('text').data(ticks).join('text')
+        .attr('x', x0 - 8).attr('y', (d) => y(d)).attr('dy', '0.32em').attr('text-anchor', 'end')
+        .text((d) => d3.format('~s')(d));
+    },
+  };
+</script>
+
+<script>
+  // 숫자 한 칸. 요약 숫자는 고른 기준일·서점의 행을 가리킨다.
+  dash.draw('val', (el) => {
+    const src = el.dataset.source;
+    const ids = src === 'kpi' ? ['kpi', 'status'] : [src];
+    if (bs.wait(el, ids)) return;
+    let row = {};
+    if (src === 'kpi') {
+      const ref = bs.ref();
+      const store = bs.store();
+      el.dataset.where = 'ref_date=' + ref + '&store=' + store;
+      const hit = bs.index('kpi', (r) => r.ref_date + '|' + r.store).get(ref + '|' + store);
+      row = (hit && hit[0]) || {};
+    } else {
+      row = dash.data(src).data[Number(el.dataset.row || 0)] || {};
+    }
+    const v = row[el.dataset.field];
+    el.classList.remove('bs-up', 'bs-down');
+    if (el.dataset.fmt === 'pct') {
+      el.textContent = bs.pct(v);
+      if (v > 0) el.classList.add('bs-up');
+      if (v < 0) el.classList.add('bs-down');
+    } else if (el.dataset.fmt === 'text') {
+      el.textContent = v == null || v === '' ? '—' : String(v);
+    } else {
+      el.textContent = v == null || v === '' ? '—' : bs.fmt(Number(v));
+    }
+  });
+
+  dash.draw('refdate', (el) => {
+    if (bs.wait(el, ['status'])) return;
+    el.textContent = bs.ref() || '—';
+  });
+
+  dash.draw('top10basis', (el) => {
+    if (bs.wait(el, ['status'])) return;
+    const p = bs.period();
+    el.textContent = !p ? '—' : p.length === 10
+      ? '집계 기간: ' + p.slice(0, 8) + '01 ~ ' + p
+      : '집계 기간: ' + p.replace('-', '년 ') + '월 전체 (최근 13개월 이전 기준일)';
+  });
+
+  // 기준일·서점 선택
+  (() => {
+    const refs = document.querySelectorAll('.bs-ref');
+    const stores = document.querySelectorAll('.bs-store');
+    const show = () => {
+      const cur = bs.ref() || '';
+      refs.forEach((r) => { if (r !== document.activeElement) r.value = cur; });
+      stores.forEach((s) => { s.value = bs.store(); });
+    };
+    refs.forEach((r) => {
+      r.addEventListener('change', () => {
+        if (r.value && r.validity.valid && r.value >= '2021-07-04') { bs.focus = null; dash.setParams({ ref: r.value }); }
+      });
+      r.addEventListener('blur', show);
+    });
+    stores.forEach((s) => s.addEventListener('change', () => { bs.focus = null; dash.setParams({ store: s.value }); }));
+    document.querySelectorAll('.bs-reset').forEach((b) => b.addEventListener('click', () => { bs.focus = null; dash.resetParams(); }));
+    dash.onData(show);
+  })();
+</script>
+
+<script>
+  // ② 연·월별 판매 비교
+  dash.draw('yoy', (el) => {
+    if (bs.wait(el, ['daily_totals', 'status'], true)) return;
+    const ref = bs.ref();
+    const store = bs.store();
+    const refYear = +ref.slice(0, 4);
+    const sums = d3.rollup(bs.dailyUpTo(ref), (v) => d3.sum(v, (r) => bs.qty(r, store)), (r) => r.day.slice(0, 7));
+    const rows = [...sums].map(([m, qty]) => ({ year: +m.slice(0, 4), m: +m.slice(5, 7), qty }));
+    const years = d3.groups(rows, (r) => r.year).sort((a, b) => a[0] - b[0]);
+    el.replaceChildren();
+    if (!rows.length) return;
+    const W = Math.max(280, el.clientWidth), H = 300;
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+    const y = d3.scaleLinear([0, (d3.max(rows, (r) => r.qty) || 1) * 1.08], [H - 28, 12]).nice();
+    const ticks = y.ticks(5);
+    const ml = d3.max(ticks, (t) => bs.textWidth(svg, d3.format('~s')(t))) + 14;
+    const mr = d3.max(years, ([yr]) => bs.textWidth(svg, String(yr))) + 16;
+    const x = d3.scaleLinear([1, 12], [ml, W - mr]);
+    bs.yAxis(svg.append('g'), y, ml, W - mr, ticks);
+    const step = W < 520 ? 2 : 1;
+    svg.append('g').selectAll('text').data(d3.range(1, 13).filter((m) => (m - 1) % step === 0)).join('text')
+      .attr('x', (m) => x(m)).attr('y', H - 8).attr('text-anchor', 'middle').text((m) => m + '월');
+    const color = (i) => dash.colors[i % dash.colors.length];
+    const line = d3.line().x((d) => x(d.m)).y((d) => y(d.qty));
+    years.forEach(([yr, pts], i) => {
+      pts.sort((a, b) => a.m - b.m);
+      svg.append('path').datum(pts).attr('d', line).attr('fill', 'none')
+        .attr('stroke', color(i)).attr('stroke-width', yr === refYear ? 3 : 2)
+        .attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round')
+        .attr('opacity', yr === refYear ? 1 : 0.75);
+    });
+    const ends = years.map(([yr, pts], i) => { const last = pts[pts.length - 1]; return { yr, i, x: x(last.m), y: y(last.qty) }; })
+      .sort((a, b) => a.y - b.y);
+    for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 13) ends[k].y = ends[k - 1].y + 13;
+    svg.append('g').selectAll('text').data(ends).join('text').attr('class', 'bs-endlabel')
+      .attr('x', (d) => d.x + 6).attr('y', (d) => d.y).attr('dy', '0.32em').style('fill', (d) => color(d.i))
+      .text((d) => String(d.yr));
+    const rule = svg.append('line').attr('y1', 12).attr('y2', H - 28).attr('stroke', 'var(--cds-chart-reference)').attr('opacity', 0);
+    const tip = bs.tip(el);
+    svg.append('rect').attr('x', ml).attr('y', 0).attr('width', Math.max(0, W - mr - ml)).attr('height', H).attr('fill', 'transparent')
+      .on('mousemove', (ev) => {
+        const [px, py] = d3.pointer(ev);
+        const m = Math.max(1, Math.min(12, Math.round(x.invert(px))));
+        rule.attr('x1', x(m)).attr('x2', x(m)).attr('opacity', 1);
+        const list = years.map(([yr, pts], i) => { const p = pts.find((q) => q.m === m); return p ? { name: yr + '년', value: bs.fmt(p.qty) + '권', color: color(i) } : null; }).filter(Boolean);
+        bs.showTip(el, tip, x(m) * el.clientWidth / W, py * el.clientWidth / W, m + '월', list.reverse());
+      })
+      .on('mouseleave', () => { rule.attr('opacity', 0); tip.hidden = true; });
+  });
+</script>
+
+<script>
+  // ③ 상위 10위 표
+  dash.draw('top10', (tbody) => {
+    if (dash.data('top10').status !== 'ok' || dash.data('status').status !== 'ok') { tbody.replaceChildren(); return; }
+    const period = bs.period();
+    const store = bs.store();
+    const rows = bs.index('top10', (r) => r.period + '|' + r.store).get(period + '|' + store) || [];
+    tbody.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = [r.period, r.store, r.isbn].map(encodeURIComponent).join(',');
+      tr.dataset.isbn = r.isbn;
+      if (bs.focus === r.isbn) tr.classList.add('bs-focus');
+      const cells = [
+        [String(r.rank), ''], [r.title, ''],
+        [bs.fmt(+r.kyobo), 'bs-col-narrow'], [bs.fmt(+r.ypbooks), 'bs-col-narrow'], [bs.fmt(+r.aladin), 'bs-col-narrow'], [bs.fmt(+r.yes24), 'bs-col-narrow'],
+        [bs.fmt(+r.qty), 'bs-qty'], [r.prev_rank == null ? '' : String(r.prev_rank), ''], [r.move, ''],
+      ];
+      for (const [text, cls] of cells) {
+        const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.append(td);
+      }
+      const mv = tr.lastChild;
+      if (r.move.startsWith('▲') || r.move === '신규') mv.classList.add('bs-up');
+      if (r.move.startsWith('▼')) mv.classList.add('bs-down');
+      return tr;
+    }));
+    tbody.onclick = (ev) => {
+      const tr = ev.target.closest('tr[data-isbn]');
+      if (!tr) return;
+      bs.focus = bs.focus === tr.dataset.isbn ? null : tr.dataset.isbn;
+      dash.draw('top10'); dash.draw('trend');
+    };
+  });
+
+  // ④ 상위 10위 월별 추이
+  dash.draw('trend', (el) => {
+    if (bs.wait(el, ['book_monthly', 'top10', 'status'], true)) return;
+    const period = bs.period();
+    const store = bs.store();
+    const top = bs.index('top10', (r) => r.period + '|' + r.store).get(period + '|' + store) || [];
+    el.replaceChildren();
+    if (!top.length) return;
+    const refMonth = period.slice(0, 7);
+    const months = [];
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(Date.UTC(+refMonth.slice(0, 4), +refMonth.slice(5, 7) - 1 - i, 1));
+      months.push(d.toISOString().slice(0, 7));
+    }
+    const byMonth = bs.index('book_monthly', (r) => r.month);
+    const books = top.map((t) => {
+      const pts = months.map((m) => {
+        if (m === refMonth) return { month: m, qty: +t.qty };
+        const hit = (byMonth.get(m) || []).find((r) => r.isbn === t.isbn);
+        return { month: m, qty: hit ? bs.qty(hit, store) : 0 };
+      });
+      return { isbn: t.isbn, rank: +t.rank, title: t.title, pts };
+    });
+    const focus = books.some((b) => b.isbn === bs.focus) ? bs.focus : null;
+    const color = (b) => dash.colors[(b.rank - 1) % dash.colors.length];
+
+    const legend = document.createElement('ul'); legend.className = 'bs-legend';
+    for (const b of books) {
+      const li = document.createElement('li');
+      if (focus && focus !== b.isbn) li.classList.add('bs-dim');
+      const sw = document.createElement('span'); sw.className = 'bs-sw'; sw.style.background = color(b);
+      const name = document.createElement('span'); name.textContent = b.rank + '. ' + b.title;
+      li.append(sw, name);
+      li.addEventListener('click', () => { bs.focus = bs.focus === b.isbn ? null : b.isbn; dash.draw('top10'); dash.draw('trend'); });
+      legend.append(li);
+    }
+    el.append(legend);
+
+    const all = books.flatMap((b) => b.pts);
+    const W = Math.max(280, el.clientWidth), H = 260;
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+    const y = d3.scaleLinear([0, (d3.max(all, (r) => r.qty) || 1) * 1.08], [H - 26, 10]).nice();
+    const ticks = y.ticks(4);
+    const ml = d3.max(ticks, (t) => bs.textWidth(svg, d3.format('~s')(t))) + 14;
+    const x = d3.scalePoint(months, [ml, W - 12]);
+    bs.yAxis(svg.append('g'), y, ml, W - 12, ticks);
+    const every = W < 480 ? 3 : 2;
+    svg.append('g').selectAll('text').data(months.filter((m, i) => i % every === (months.length - 1) % every)).join('text')
+      .attr('x', (m) => x(m)).attr('y', H - 6).attr('text-anchor', 'middle').text((m) => m.slice(2).replace('-', '.'));
+    const line = d3.line().x((d) => x(d.month)).y((d) => y(d.qty));
+    const ordered = focus ? [...books.filter((b) => b.isbn !== focus), books.find((b) => b.isbn === focus)] : [...books].reverse();
+    for (const b of ordered) {
+      const on = !focus || focus === b.isbn;
+      svg.append('path').datum(b.pts).attr('d', line).attr('fill', 'none')
+        .attr('stroke', on ? color(b) : 'var(--cds-chart-muted)').attr('stroke-width', focus === b.isbn ? 3 : 2)
+        .attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round').attr('opacity', on ? 1 : 0.6);
+    }
+    const rule = svg.append('line').attr('y1', 10).attr('y2', H - 26).attr('stroke', 'var(--cds-chart-reference)').attr('opacity', 0);
+    const tip = bs.tip(el);
+    const topOff = legend.offsetHeight + 8;
+    svg.append('rect').attr('x', ml).attr('y', 0).attr('width', Math.max(0, W - 12 - ml)).attr('height', H).attr('fill', 'transparent')
+      .on('mousemove', (ev) => {
+        const [px, py] = d3.pointer(ev);
+        const m = months[Math.max(0, Math.min(months.length - 1, Math.round((px - ml) / (x.step() || 1))))];
+        rule.attr('x1', x(m)).attr('x2', x(m)).attr('opacity', 1);
+        const list = books.filter((b) => !focus || focus === b.isbn)
+          .map((b) => ({ name: b.rank + '. ' + b.title, qty: (b.pts.find((p) => p.month === m) || { qty: 0 }).qty, color: color(b) }))
+          .sort((a, b) => b.qty - a.qty)
+          .map((r) => ({ name: r.name, value: bs.fmt(r.qty) + '권', color: r.color }));
+        bs.showTip(el, tip, x(m) * el.clientWidth / W, topOff + py * el.clientWidth / W, m.replace('-', '년 ') + '월', list);
+      })
+      .on('mouseleave', () => { rule.attr('opacity', 0); tip.hidden = true; });
+  });
+</script>
+
+<script>
+  // ⑤ 일별 판매 추이 (기준일 이전 90일, 7일 평균)
+  dash.draw('daily', (el) => {
+    if (bs.wait(el, ['daily_totals', 'status'], true)) return;
+    const ref = bs.ref();
+    const store = bs.store();
+    const upto = bs.dailyUpTo(ref);
+    const base = upto.slice(-96).map((r) => ({ day: r.day, qty: bs.qty(r, store) }));
+    const rows = base.map((r, i) => {
+      const win = base.slice(Math.max(0, i - 6), i + 1);
+      return { day: r.day, date: new Date(r.day + 'T00:00:00Z'), qty: r.qty, ma7: d3.mean(win, (w) => w.qty) };
+    }).slice(-90);
+    el.replaceChildren();
+    if (!rows.length) return;
+    const W = Math.max(280, el.clientWidth), H = 240;
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+    const y = d3.scaleLinear([0, (d3.max(rows, (r) => Math.max(r.qty, r.ma7)) || 1) * 1.08], [H - 26, 10]).nice();
+    const ticks = y.ticks(4);
+    const ml = d3.max(ticks, (t) => bs.textWidth(svg, d3.format('~s')(t))) + 14;
+    const x = d3.scaleBand(rows.map((r) => r.day), [ml, W - 8]).padding(0.2);
+    bs.yAxis(svg.append('g'), y, ml, W - 8, ticks);
+    const every = W < 480 ? 21 : 14;
+    const fmtDay = d3.utcFormat('%-m/%-d');
+    svg.append('g').selectAll('text').data(rows.filter((r, i) => (rows.length - 1 - i) % every === 0)).join('text')
+      .attr('x', (r) => x(r.day) + x.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').text((r) => fmtDay(r.date));
+    const bars = svg.append('g').selectAll('rect').data(rows).join('rect')
+      .attr('x', (r) => x(r.day)).attr('width', x.bandwidth())
+      .attr('y', (r) => y(Math.max(0, r.qty))).attr('height', (r) => Math.max(0, y(0) - y(Math.max(0, r.qty))))
+      .attr('rx', Math.min(2, x.bandwidth() / 2))
+      .attr('fill', (r) => (r.date.getUTCDay() === 0 || r.date.getUTCDay() === 6 ? 'var(--cds-chart-muted)' : dash.colors[0]));
+    svg.append('path').datum(rows).attr('fill', 'none').attr('stroke', dash.colors[1]).attr('stroke-width', 2)
+      .attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round')
+      .attr('d', d3.line().x((r) => x(r.day) + x.bandwidth() / 2).y((r) => y(r.ma7)));
+    const tip = bs.tip(el);
+    const dows = ['일', '월', '화', '수', '목', '금', '토'];
+    svg.append('rect').attr('x', ml).attr('y', 0).attr('width', Math.max(0, W - 8 - ml)).attr('height', H).attr('fill', 'transparent')
+      .on('mousemove', (ev) => {
+        const [px, py] = d3.pointer(ev);
+        const i = Math.max(0, Math.min(rows.length - 1, Math.floor((px - ml) / x.step())));
+        const r = rows[i];
+        bars.attr('opacity', (d) => (d === r ? 1 : 0.55));
+        bs.showTip(el, tip, (x(r.day) + x.bandwidth() / 2) * el.clientWidth / W, py * el.clientWidth / W,
+          r.day + ' (' + dows[r.date.getUTCDay()] + ')',
+          [{ name: '판매량', value: bs.fmt(r.qty) + '권', color: dash.colors[0] }, { name: '7일 평균', value: d3.format(',.1f')(r.ma7) + '권', color: dash.colors[1] }]);
+      })
+      .on('mouseleave', () => { bars.attr('opacity', 1); tip.hidden = true; });
+  });
+
+  // ⑥ 서점별 판매 비중
+  dash.draw('share', (el) => {
+    if (bs.wait(el, ['daily_totals', 'status'], true)) return;
+    const keys = [['kyobo', '교보문고'], ['ypbooks', '영풍문고'], ['aladin', '알라딘'], ['yes24', 'YES24']];
+    const byM = d3.rollup(bs.dailyUpTo(bs.ref()), (v) => Object.fromEntries(keys.map(([k]) => [k, d3.sum(v, (r) => +r[k])])), (r) => r.day.slice(0, 7));
+    const rows = [...byM].map(([month, o]) => ({ month, ...o })).sort((a, b) => (a.month < b.month ? -1 : 1));
+    el.replaceChildren();
+    if (!rows.length) return;
+    const legend = document.createElement('ul'); legend.className = 'bs-legend';
+    keys.forEach(([, name], i) => {
+      const li = document.createElement('li'); li.style.cursor = 'default';
+      const sw = document.createElement('span'); sw.className = 'bs-sw'; sw.style.background = dash.colors[i];
+      const t = document.createElement('span'); t.textContent = name;
+      li.append(sw, t); legend.append(li);
+    });
+    el.append(legend);
+    const W = Math.max(280, el.clientWidth), H = 220;
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+    const stack = d3.stack().keys(keys.map((k) => k[0])).offset(d3.stackOffsetExpand)(rows);
+    const ml = bs.textWidth(svg, '100%') + 14;
+    const x = d3.scalePoint(rows.map((r) => r.month), [ml, W - 8]);
+    const y = d3.scaleLinear([0, 1], [H - 26, 8]);
+    const area = d3.area().x((d) => x(d.data.month)).y0((d) => y(d[0])).y1((d) => y(d[1]));
+    svg.append('g').selectAll('path').data(stack).join('path').attr('d', area).attr('fill', (d, i) => dash.colors[i]).attr('opacity', 0.85);
+    const g = svg.append('g');
+    g.selectAll('line').data([0, 0.25, 0.5, 0.75, 1]).join('line').attr('x1', ml).attr('x2', W - 8)
+      .attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).attr('stroke', 'var(--cds-chart-grid)').attr('opacity', 0.6);
+    g.selectAll('text').data([0, 0.5, 1]).join('text').attr('x', ml - 8).attr('y', (d) => y(d)).attr('dy', '0.32em')
+      .attr('text-anchor', 'end').text((d) => d3.format('.0%')(d));
+    const years = rows.filter((r) => r.month.endsWith('-01'));
+    svg.append('g').selectAll('text').data(years).join('text').attr('x', (r) => x(r.month)).attr('y', H - 6)
+      .attr('text-anchor', 'middle').text((r) => r.month.slice(0, 4));
+    const rule = svg.append('line').attr('y1', 8).attr('y2', H - 26).attr('stroke', 'var(--color-fg)').attr('opacity', 0);
+    const tip = bs.tip(el);
+    const topOff = legend.offsetHeight + 8;
+    svg.append('rect').attr('x', ml).attr('y', 0).attr('width', Math.max(0, W - 8 - ml)).attr('height', H).attr('fill', 'transparent')
+      .on('mousemove', (ev) => {
+        const [px, py] = d3.pointer(ev);
+        const i = Math.max(0, Math.min(rows.length - 1, Math.round((px - ml) / (x.step() || 1))));
+        const r = rows[i];
+        const total = r.kyobo + r.ypbooks + r.aladin + r.yes24 || 1;
+        rule.attr('x1', x(r.month)).attr('x2', x(r.month)).attr('opacity', 0.6);
+        bs.showTip(el, tip, x(r.month) * el.clientWidth / W, topOff + py * el.clientWidth / W, r.month.replace('-', '년 ') + '월',
+          keys.map(([k, name], j) => ({ name, value: d3.format('.1%')(r[k] / total) + ' · ' + bs.fmt(r[k]) + '권', color: dash.colors[j] })).reverse());
+      })
+      .on('mouseleave', () => { rule.attr('opacity', 0); tip.hidden = true; });
+  });
+
+  // ⑦ 요일별 평균 판매량 (기준일 이전 91일)
+  dash.draw('weekday', (el) => {
+    if (bs.wait(el, ['daily_totals', 'status'], true)) return;
+    const store = bs.store();
+    const names = ['일', '월', '화', '수', '목', '금', '토'];
+    const last = bs.dailyUpTo(bs.ref()).slice(-91);
+    const by = d3.rollup(last, (v) => d3.mean(v, (r) => bs.qty(r, store)), (r) => new Date(r.day + 'T00:00:00Z').getUTCDay());
+    const rows = [1, 2, 3, 4, 5, 6, 0].filter((d) => by.has(d)).map((d) => ({ dow: d, avg: by.get(d) }));
+    el.replaceChildren();
+    if (!rows.length) return;
+    const W = Math.max(280, el.clientWidth), H = 240;
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+    const x = d3.scaleBand(rows.map((r) => r.dow), [8, W - 8]).padding(0.3);
+    const y = d3.scaleLinear([0, (d3.max(rows, (r) => r.avg) || 1) * 1.15], [H - 26, 18]);
+    const bw = Math.min(32, x.bandwidth());
+    svg.append('line').attr('x1', 8).attr('x2', W - 8).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--cds-chart-axis)');
+    const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r) => `translate(${x(r.dow) + x.bandwidth() / 2},0)`);
+    g.append('rect').attr('x', -bw / 2).attr('width', bw).attr('y', (r) => y(r.avg)).attr('height', (r) => y(0) - y(r.avg)).attr('rx', 3)
+      .attr('fill', (r) => (r.dow === 0 || r.dow === 6 ? 'var(--cds-chart-muted)' : dash.colors[0]));
+    g.append('text').attr('y', (r) => y(r.avg) - 6).attr('text-anchor', 'middle').attr('class', 'bs-endlabel').text((r) => d3.format(',.0f')(r.avg));
+    g.append('text').attr('y', H - 8).attr('text-anchor', 'middle').text((r) => names[r.dow]);
+  });
+
+  // 링크로 들어온 영역 열기
+  (() => {
+    let done = false;
+    dash.onData(() => {
+      if (done) return;
+      const named = document.getElementById(location.hash.slice(1));
+      if (named && dash.data('status').status === 'ok') { done = true; named.scrollIntoView(); }
+    });
+  })();
+</script>

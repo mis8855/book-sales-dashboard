@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "kdf": "PBKDF2-SHA256",
+  "iter": 600000,
+  "users": [
+    {
+      "salt": "6V1CLCNvKgMirsdUuJV3CQ==",
+      "iv": "dJP3X5MWIC0HrqVv",
+      "ct": "vZYpZu6GIZgxVilZ59T0uoefM3UZ954qKEFgXrCVWPCqK41+yVWUczQABSVLUBol"
+    }
+  ]
+}
