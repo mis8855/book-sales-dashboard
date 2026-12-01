@@ -1,0 +1,50 @@
+name: 판매 데이터 갱신
+
+on:
+  schedule:
+    - cron: '20 0 * * *'   # 매일 09:20 (한국 시간). Supabase 수집(09:00) 뒤
+    - cron: '20 6 * * *'   # 매일 15:20 (한국 시간). 오전 실행이 빠졌을 때 대비
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Supabase에서 받아 암호화
+        id: update
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          BSD_EXPORT_TOKEN: ${{ secrets.BSD_EXPORT_TOKEN }}
+          BSD_DATA_KEY: ${{ secrets.BSD_DATA_KEY }}
+        run: node tools/update_from_supabase.mjs
+
+      - name: 바뀐 파일 올리고 사이트 다시 만들기
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAST_DATE: ${{ steps.update.outputs.last_date }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/*.enc
+          git commit -m "data: ${LAST_DATE}까지 반영"
+          git pull --rebase --quiet origin main
+          git push origin HEAD:main
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent \
+            || echo "사이트 다시 만들기 요청이 거절됐습니다. 자동 빌드를 기다립니다."

@@ -19,18 +19,30 @@
 | `assets/d3.min.js` | d3 v7.9.0 |
 | `data/*.enc`, `data/keys.json` | 암호화된 데이터와 계정별로 감싼 데이터 키 |
 | `tools/bsd_crypto.mjs` | 암호화·계정 관리 도구(Node 18+, 추가 설치 없음) |
+| `tools/update_from_supabase.mjs` | Supabase에서 받아 바뀐 파일만 다시 암호화하는 도구 |
+| `.github/workflows/update-data.yml` | 매일 자동 갱신 |
 
-## 매일 갱신
+## 매일 자동 갱신
 
-Supabase에서 CSV 5개를 받은 뒤:
+1. Supabase가 매일 09:00(한국 시간)에 판매 데이터를 수집합니다(`collect-book-sales-daily`).
+2. GitHub Actions가 매일 09:20과 15:20에 `update_from_supabase.mjs`를 실행합니다.
+3. 이 도구는 Supabase 함수 `export_dashboard_for`로 CSV 5개를 받아, 바뀐 파일만 `data/*.enc`로 암호화해 커밋합니다.
+4. 커밋되면 GitHub Pages가 사이트를 다시 만듭니다.
 
-```
-export BSD_DATA_KEY=<데이터 키>        # 저장소에 올리지 않음
-node tools/bsd_crypto.mjs encrypt <CSV 폴더>
-git add data/*.enc && git commit -m "data: <날짜>" && git push
-```
+바뀐 데이터가 없으면 커밋하지 않습니다. 머리글이 다르거나, 데이터 행이 없거나, 마지막 판매일이 거꾸로 가거나,
+행 수가 10% 넘게 줄면 아무 파일도 바꾸지 않고 실패로 끝납니다.
 
-헤더가 다르거나 데이터 행이 없으면 아무 파일도 바꾸지 않고 멈춥니다.
+필요한 설정(저장소 Settings → Secrets and variables → Actions):
+
+| 종류 | 이름 | 값 |
+|---|---|---|
+| Secret | `BSD_DATA_KEY` | 데이터 키 |
+| Secret | `BSD_EXPORT_TOKEN` | Supabase `private.export_tokens`에 해시를 등록한 토큰 |
+| Variable | `SUPABASE_URL` | `https://<프로젝트>.supabase.co` |
+| Variable | `SUPABASE_ANON_KEY` | Supabase 공개 키(publishable) |
+
+바로 갱신하려면 Actions 탭 → "판매 데이터 갱신" → Run workflow 를 누릅니다.
+데이터 키를 `new-key`로 바꾸면 `BSD_DATA_KEY` 비밀 값도 함께 바꿔야 합니다.
 
 ## 계정 관리
 
